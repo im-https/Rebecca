@@ -167,7 +167,7 @@ ensure_valid_app_name
 
 LAST_XRAY_CORES=5
 
-REBECCA_REPO="${REBECCA_REPO:-rebeccapanel/Rebecca}"
+REBECCA_REPO="${REBECCA_REPO:-im-https/Rebecca}"
 REBECCA_REF="${REBECCA_REF:-master}"
 REBECCA_SCRIPT_BASE_URL_EXPLICIT=0
 if [ -n "${REBECCA_SCRIPT_BASE_URL+x}" ]; then
@@ -179,7 +179,8 @@ REBECCA_NODE_BINARY_DEV_BRANCH="${REBECCA_NODE_BINARY_DEV_BRANCH:-dev}"
 REBECCA_NODE_BINARY_DEV_RELEASE_TAG="${REBECCA_NODE_BINARY_DEV_RELEASE_TAG:-dev-binaries}"
 REBECCA_NODE_BINARY_WORKFLOW_NAME="${REBECCA_NODE_BINARY_WORKFLOW_NAME:-binary-build}"
 REBECCA_NODE_BINARY_ARTIFACT_PREFIX="${REBECCA_NODE_BINARY_ARTIFACT_PREFIX:-rebecca-node-binaries}"
-DEFAULT_XRAY_CORE_VERSION="${DEFAULT_XRAY_CORE_VERSION:-v26.11.9}"
+XRAY_CORE_REPO="${XRAY_CORE_REPO:-patterniha/Xray-core}"
+DEFAULT_XRAY_CORE_VERSION="${DEFAULT_XRAY_CORE_VERSION:-v26.12.30}"
 
 # Default node channel values
 BRANCH="master"
@@ -570,11 +571,7 @@ set_branch_variables() {
         ;;
     esac
     SCRIPT_BRANCH="$BRANCH"
-    if [ "$BRANCH" = "dev" ]; then
-        REBECCA_REF="dev"
-    else
-        REBECCA_REF="${REBECCA_SCRIPT_REF:-master}"
-    fi
+    REBECCA_REF="${REBECCA_SCRIPT_REF:-master}"
     if [ "${REBECCA_SCRIPT_BASE_URL_EXPLICIT:-0}" != "1" ]; then
         REBECCA_SCRIPT_BASE_URL="https://raw.githubusercontent.com/${REBECCA_REPO}/${REBECCA_REF}/scripts/rebecca"
     fi
@@ -799,10 +796,10 @@ select_xray_core_version() {
         return
     fi
 
-    colorized_echo cyan "Select Xray-core version:"
+    colorized_echo cyan "Select Xray-core version (${XRAY_CORE_REPO}):"
     colorized_echo yellow "  1) Default ($DEFAULT_XRAY_CORE_VERSION)"
-    colorized_echo yellow "  2) Latest Xray release"
-    colorized_echo yellow "  3) Enter a version manually (for example, v26.11.9)"
+    colorized_echo yellow "  2) Latest ${XRAY_CORE_REPO} release"
+    colorized_echo yellow "  3) Enter a version manually (for example, v26.12.30)"
     local choice custom_version
     while true; do
         read -r -p "Xray version [1]: " choice
@@ -1304,11 +1301,11 @@ EOF
 
 install_latest_xray_for_binary_node() {
     mkdir -p "$APP_DIR/scripts" "$DATA_DIR/xray-core"
-    colorized_echo blue "Installing Xray core ${XRAY_CORE_VERSION:-$DEFAULT_XRAY_CORE_VERSION} for binary node"
+    colorized_echo blue "Installing Xray core ${XRAY_CORE_VERSION:-$DEFAULT_XRAY_CORE_VERSION} from ${XRAY_CORE_REPO} for binary node"
     curl -q --proto '=https' --proto-redir '=https' -fsSL "$REBECCA_SCRIPT_BASE_URL/install_latest_xray.sh" -o "$APP_DIR/scripts/install_latest_xray.sh"
     sed -i 's/\r$//' "$APP_DIR/scripts/install_latest_xray.sh"
     chmod +x "$APP_DIR/scripts/install_latest_xray.sh"
-    REBECCA_DATA_DIR="$DATA_DIR" XRAY_INSTALL_DIR="$DATA_DIR/xray-core" XRAY_ASSETS_DIR="$DATA_DIR/xray-core" XRAY_CORE_VERSION="${XRAY_CORE_VERSION:-$DEFAULT_XRAY_CORE_VERSION}" bash "$APP_DIR/scripts/install_latest_xray.sh"
+    REBECCA_DATA_DIR="$DATA_DIR" XRAY_INSTALL_DIR="$DATA_DIR/xray-core" XRAY_ASSETS_DIR="$DATA_DIR/xray-core" XRAY_CORE_REPO="$XRAY_CORE_REPO" XRAY_CORE_VERSION="${XRAY_CORE_VERSION:-$DEFAULT_XRAY_CORE_VERSION}" bash "$APP_DIR/scripts/install_latest_xray.sh"
 }
 
 read_node_certificate_bundle() {
@@ -2418,15 +2415,15 @@ get_xray_core() {
 
     xray_filename="Xray-linux-$ARCH.zip"
     if [ "$selected_version" = "latest" ]; then
-        xray_download_url="https://github.com/XTLS/Xray-core/releases/latest/download/${xray_filename}"
+        xray_download_url="https://github.com/${XRAY_CORE_REPO}/releases/latest/download/${xray_filename}"
     else
-        xray_download_url="https://github.com/XTLS/Xray-core/releases/download/${selected_version}/${xray_filename}"
+        xray_download_url="https://github.com/${XRAY_CORE_REPO}/releases/download/${selected_version}/${xray_filename}"
     fi
 
-    colorized_echo blue "Downloading Xray-core ${selected_version}"
+    colorized_echo blue "Downloading Xray-core ${selected_version} from ${XRAY_CORE_REPO}"
     if ! curl -fL "$xray_download_url" -o "$xray_filename"; then
         rm -f "$xray_filename"
-        colorized_echo red "Failed to download Xray-core ${selected_version}."
+        colorized_echo red "Failed to download Xray-core ${selected_version} from ${XRAY_CORE_REPO}."
         exit 1
     fi
     colorized_echo blue "Installing Xray-core ${selected_version}"
@@ -2435,6 +2432,7 @@ get_xray_core() {
         colorized_echo red "Failed to extract Xray-core ${selected_version}."
         exit 1
     fi
+    chmod +x "$DATA_MAIN_DIR/xray-core/xray" 2>/dev/null || true
     rm -f "$xray_filename"
 }
 get_current_xray_core_version() {

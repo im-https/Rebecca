@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 
-# Download the default Xray core used by Rebecca node installs.
+# Download the custom Xray core used by PattNG (patterniha/Xray-core) for Rebecca node installs.
 
-DEFAULT_XRAY_CORE_VERSION="${DEFAULT_XRAY_CORE_VERSION:-v26.11.9}"
+XRAY_CORE_REPO="${XRAY_CORE_REPO:-patterniha/Xray-core}"
+DEFAULT_XRAY_CORE_VERSION="${DEFAULT_XRAY_CORE_VERSION:-v26.12.30}"
 RELEASE_TAG="${XRAY_CORE_VERSION:-$DEFAULT_XRAY_CORE_VERSION}"
 DATA_DIR="${REBECCA_DATA_DIR:-/var/lib/rebecca}"
 INSTALL_DIR="${XRAY_INSTALL_DIR:-$DATA_DIR/xray-core}"
@@ -85,9 +86,9 @@ identify_the_operating_system_and_architecture() {
 
 download_xray() {
     if [[ "$RELEASE_TAG" == "latest" ]]; then
-        DOWNLOAD_LINK="https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-$ARCH.zip"
+        DOWNLOAD_LINK="https://github.com/${XRAY_CORE_REPO}/releases/latest/download/Xray-linux-$ARCH.zip"
     else
-        DOWNLOAD_LINK="https://github.com/XTLS/Xray-core/releases/download/$RELEASE_TAG/Xray-linux-$ARCH.zip"
+        DOWNLOAD_LINK="https://github.com/${XRAY_CORE_REPO}/releases/download/$RELEASE_TAG/Xray-linux-$ARCH.zip"
     fi
     
     echo "Downloading Xray archive: $DOWNLOAD_LINK"
@@ -97,18 +98,18 @@ download_xray() {
     fi
 }
 
-# SHA-256 digests published for the v26.11.9 XTLS/Xray-core release assets.
+# SHA-256 digests published for the v26.12.30 patterniha/Xray-core release assets.
 verify_quick_install_archive() {
     local digest
-    [[ "$RELEASE_TAG" == v26.11.9 ]] || { echo "Unsupported quick-install Xray release." >&2; return 1; }
+    [[ "$RELEASE_TAG" == v26.12.30 ]] || { echo "Unsupported quick-install Xray release." >&2; return 1; }
     case "$ARCH" in
-        32) digest=225343a01db48e23c1d3091e7fa45971b0d12c20943927846a4a87da374e384d ;;
-        64) digest=b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82 ;;
-        arm32-v5) digest=b6c0ace0208f57a7dfbdd5320566ec92b84d276bdc0d911a239bbc3433e84612 ;;
-        arm32-v6) digest=955be2b84854ba566b2afc6c20186967e5a0ce7b2078e0f4e9a99e3aac662f38 ;;
-        arm32-v7a) digest=19c51e08a6562705fb1cb032a84fd87df21d7e27b194f035be7e754dbe3a97b3 ;;
-        arm64-v8a) digest=64ed6858982a7f5eb85d88b811089063bd4f17561f4c8f44e0f1dc8e6f6430be ;;
-        s390x) digest=5657912fbd7429d8a0202dccd8815a297fe49d009216a5359af238ebb6f0db4c ;;
+        32) digest=4f68b14eb69aeb46cda8574b728da91ec7307acd9a9ee78c895919bf4eeab6ab ;;
+        64) digest=be1bfb4462a58105b1954e1daca11dbe928bc08cd1519708d164ccc872100177 ;;
+        arm32-v5) digest=e4a42d1aae3089cb5cbfdcafa307c673537c414cf9bc042830279ae2322ec2ee ;;
+        arm32-v6) digest=57586a1393036009f3c932f611d75bded78bece3192bb7a33fd324194c662aaa ;;
+        arm32-v7a) digest=2a633c5c9567e9e098b36b033de2e1b801c2c37ac9b3b8141404219cf642c751 ;;
+        arm64-v8a) digest=dc43f30166d699ba11164cb33164f0c28904b140ceef13778f3dd2af6458d2aa ;;
+        s390x) digest=9a20c60f9d16f4902ac23e461f4a42061f3bf3a62f9e4e51efdd7dab20cf4e5a ;;
         *) echo "Unsupported quick-install Xray architecture." >&2; return 1 ;;
     esac
     printf '%s  %s\n' "$digest" "$ZIP_FILE" | sha256sum --check --status
